@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Il pulsante rosso</title>
+<style>
+body{margin:0;min-height:100dvh;background:#f3f1ee;color:#1d1b1a;font-family:system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media(prefers-color-scheme:dark){body{background:#17161a;color:#f1eeea}}
+#c{font-size:clamp(5rem,22vw,11rem);font-weight:700;line-height:1;margin:0}
+#b{width:min(52vw,280px);height:min(52vw,280px);border:0;border-radius:50%;cursor:pointer;background:radial-gradient(circle at 35% 28%,#ff6a5e,#e02424 45%,#a81212);box-shadow:0 10px 0 #7d0c0c,0 18px 22px rgba(0,0,0,.35);transition:transform .07s,box-shadow .07s}
+#b:active{transform:translateY(8px);box-shadow:0 2px 0 #7d0c0c,0 6px 10px rgba(0,0,0,.35)}
+</style></head><body>
+<p id="c">0</p><button id="b" aria-label="Premi il pulsante rosso"></button>
+<script>
+var n=0,c=document.getElementById('c');
+try{n=parseInt(localStorage.getItem('n'),10)||0}catch(e){}
+c.textContent=n;
+document.getElementById('b').onclick=function(){n++;c.textContent=n;try{localStorage.setItem('n',n)}catch(e){}if(navigator.vibrate)navigator.vibrate(12)};
+</script></body></html>
