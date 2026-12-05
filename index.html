@@ -121,7 +121,7 @@
     pointer-events: none;
     z-index: 10;
   }
-  #pop.show { visibility: visible; }
+  #pop.show { visibility: visible; pointer-events: auto; cursor: default; }
   #pop img {
     width: min(82vw, 420px);
     height: auto;
@@ -180,13 +180,17 @@
 
   // Immagine: resta visibile 3 secondi
   var popTimer = null;
+  var locked = false; // true mentre l'immagine e' a schermo: non si puo' fare nulla
   function showPop() {
+    locked = true;
+    btn.classList.remove('down');
     pop.classList.add('show');
     // Lo schermo trema per tutti i 3 secondi
     app.classList.add('shaking');
     popimg.classList.add('shaking');
     clearTimeout(popTimer);
     popTimer = setTimeout(function () {
+      locked = false;
       pop.classList.remove('show');
       app.classList.remove('shaking');
       popimg.classList.remove('shaking');
@@ -217,6 +221,7 @@
   }
 
   function press() {
+    if (locked) return;
     count++;
     el.textContent = count;
     if (el.animate) {
@@ -234,6 +239,7 @@
   // Risposta immediata al tocco
   btn.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (locked) return;
     btn.classList.add('down');
     press();
   });
@@ -248,6 +254,8 @@
     flushSound();
   });
   btn.addEventListener('touchend', flushSound, { passive: true });
+  document.addEventListener('click', flushSound);
+  document.addEventListener('touchend', flushSound, { passive: true });
 
   // Niente zoom col doppio tocco o col pizzico, niente menu col tocco lungo
   var lastTouch = 0;
