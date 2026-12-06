@@ -3,38 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#17161a">
 <title>Il pulsante rosso</title>
 <style>
   :root {
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    --bg: #f3f1ee;
-    --text: #1d1b1a;
-    --muted: #7a746e;
-    --card: #ffffff;
-    --line: #dcd7d1;
+    --bg: #17161a;
+    --text: #f1eeea;
+    --muted: #8d8790;
+    --card: #24222a;
+    --line: #3a3742;
     --red: #e02424;
     --red-dark: #a81212;
     --red-rim: #7d0c0c;
-    --base: #cfcac4;
-    --base-dark: #aaa49d;
-    color-scheme: light;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #17161a; --text: #f1eeea; --muted: #8d8790;
-      --card: #24222a; --line: #3a3742;
-      --base: #2a2830; --base-dark: #1f1e24; color-scheme: dark;
-    }
-  }
-  :root[data-theme="dark"] {
-    --bg: #17161a; --text: #f1eeea; --muted: #8d8790;
-    --card: #24222a; --line: #3a3742;
-    --base: #2a2830; --base-dark: #1f1e24; color-scheme: dark;
+    --base: #2a2830;
+    --base-dark: #1f1e24;
+    color-scheme: dark;
   }
   [hidden] { display: none !important; }
-  html { scroll-padding-top: env(safe-area-inset-top, 0px); height: 100%; touch-action: manipulation; overflow-x: hidden; }
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); height: 100%; touch-action: manipulation; overflow-x: hidden; background: var(--bg); }
   *, *::before, *::after { box-sizing: inherit; }
   body {
     margin: 0;
@@ -207,6 +197,62 @@
     -webkit-user-drag: none;
   }
 
+  /* ---------- Regole Master Click ---------- */
+  #rules {
+    position: fixed;
+    inset: 0;
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    padding: 24px;
+    text-align: center;
+    background: var(--bg);
+    visibility: hidden;
+    pointer-events: none;
+  }
+  #rules.show { visibility: visible; pointer-events: auto; }
+  #rules h2 {
+    margin: 0;
+    font-size: clamp(2.4rem, 12vw, 3.8rem);
+    color: #ffd23f;
+    letter-spacing: -0.01em;
+  }
+  #rules ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(100%, 420px);
+  }
+  #rules li {
+    padding: 16px 18px;
+    border: 2px solid var(--line);
+    border-radius: 18px;
+    background: var(--card);
+    font-size: 1.15rem;
+    line-height: 1.3;
+    text-align: left;
+  }
+  #rules li b { color: #ffd23f; }
+  #start {
+    margin-top: 6px;
+    padding: 18px 54px;
+    border: 0;
+    border-radius: 999px;
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #1d1b1a;
+    cursor: pointer;
+    background: radial-gradient(circle at 35% 28%, #ffe27a, #eab308 55%, #a37a05);
+    box-shadow: 0 6px 0 #735603;
+  }
+  #start:active { transform: translateY(5px); box-shadow: 0 1px 0 #735603; }
+
   /* ---------- Risultato Master Click ---------- */
   #result {
     position: fixed;
@@ -275,6 +321,16 @@
     <p class="hint" id="hint">Premi il pulsante</p>
   </div>
 
+  <div id="rules">
+    <h2>Master Click</h2>
+    <ul>
+      <li>Hai <b>10 secondi</b> di tempo per fare più click possibili.</li>
+      <li>Il tempo parte al <b>primo click</b>.</li>
+      <li>Devi arrivare a <b>125 click</b> per vincere, altrimenti perdi.</li>
+    </ul>
+    <button id="start" type="button">Inizia</button>
+  </div>
+
   <div id="result" aria-live="polite">
     <h2 id="rtitle"></h2>
     <p id="rscore"></p>
@@ -292,6 +348,7 @@
   var menu = $('menu'), app = $('app'), back = $('back');
   var el = $('count'), btn = $('btn'), hint = $('hint'), timerEl = $('timer');
   var pop = $('pop'), popimg = $('popimg');
+  var rules = $('rules'), startBtn = $('start');
   var result = $('result'), rtitle = $('rtitle'), rscore = $('rscore'), retry = $('retry');
 
   var mode = null;   // 'red' oppure 'master'
@@ -329,6 +386,13 @@
     ['#7aeaf5', '#06b6d4', '#04788e', '#035766']  // azzurro
   ];
   var colorIndex = 0;
+  var GOLD = ['#ffe27a', '#eab308', '#a37a05', '#735603']; // giallo come nel menu
+  function setBtnColors(c) {
+    btn.style.setProperty('--hi', c[0]);
+    btn.style.setProperty('--red', c[1]);
+    btn.style.setProperty('--red-dark', c[2]);
+    btn.style.setProperty('--red-rim', c[3]);
+  }
   function resetColor() {
     colorIndex = 0;
     ['--hi', '--red', '--red-dark', '--red-rim'].forEach(function (p) { btn.style.removeProperty(p); });
@@ -337,11 +401,7 @@
     var i = Math.floor(count / 25) % COLORS.length;
     if (i === colorIndex) return;
     colorIndex = i;
-    var c = COLORS[i];
-    btn.style.setProperty('--hi', c[0]);
-    btn.style.setProperty('--red', c[1]);
-    btn.style.setProperty('--red-dark', c[2]);
-    btn.style.setProperty('--red-rim', c[3]);
+    setBtnColors(COLORS[i]);
   }
 
   /* ---------- Immagine + tremore al 67 (blocca tutto per 3 secondi) ---------- */
@@ -365,9 +425,10 @@
   }
 
   /* ---------- Master Click ---------- */
-  var GOAL = 125;          // serve PIU' di 125 click
+  var GOAL = 125;          // bisogna arrivare a 125 click
   var DURATION = 10000;    // 10 secondi
   var mstate = 'idle';     // idle | running | over
+  var rulesOpen = false;   // true mentre si leggono le regole
   var endAt = 0, tick = null, retryTimer = null;
 
   function resetMaster() {
@@ -378,7 +439,7 @@
     timerEl.textContent = (DURATION / 1000).toFixed(1);
     timerEl.classList.remove('low');
     result.classList.remove('show', 'win', 'lose');
-    hint.textContent = 'Il tempo parte al primo click. Ti servono più di ' + GOAL + ' click!';
+    hint.textContent = 'Il tempo parte al primo click';
   }
   function startMaster() {
     mstate = 'running';
@@ -400,7 +461,7 @@
     btn.classList.remove('down');
     timerEl.textContent = '0.0';
     timerEl.classList.add('low');
-    var win = count > GOAL;
+    var win = count >= GOAL;
     rtitle.textContent = win ? 'Hai vinto!' : 'Hai perso\u2026';
     rscore.textContent = 'Hai fatto ' + count + ' click';
     result.classList.remove('win', 'lose');
@@ -430,10 +491,15 @@
       timerEl.hidden = true;
       clearInterval(tick);
       result.classList.remove('show', 'win', 'lose');
+      rules.classList.remove('show');
+      rulesOpen = false;
       hint.textContent = 'Premi il pulsante';
     } else {
+      setBtnColors(GOLD);
       timerEl.hidden = false;
       resetMaster();
+      rulesOpen = true;
+      rules.classList.add('show');
     }
   }
   function closeGame() {
@@ -444,6 +510,8 @@
     endPop();
     pendingSound = null;
     result.classList.remove('show', 'win', 'lose');
+    rules.classList.remove('show');
+    rulesOpen = false;
     app.hidden = true;
     back.hidden = true;
     menu.hidden = false;
@@ -453,6 +521,10 @@
     c.addEventListener('click', function () { openGame(c.getAttribute('data-game')); });
   });
   back.addEventListener('click', closeGame);
+  startBtn.addEventListener('click', function () {
+    rulesOpen = false;
+    rules.classList.remove('show');
+  });
   retry.addEventListener('click', function () {
     if (retry.disabled) return;
     resetMaster();
@@ -461,7 +533,7 @@
   /* ---------- Pressione del pulsante ---------- */
   function canPress() {
     if (mode === 'red') return !locked;
-    if (mode === 'master') return mstate !== 'over';
+    if (mode === 'master') return !rulesOpen && mstate !== 'over';
     return false;
   }
   function bump() {
